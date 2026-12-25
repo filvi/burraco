@@ -94,7 +94,6 @@ input.pts{font:700 26px Rokkitt,Georgia,serif;text-align:center}
 .two.many{grid-template-columns:minmax(0,1fr)}
 .pick.c[aria-pressed=true]{background:#0f6b4f;color:#fff;border-color:#0f6b4f}
 .seg.five{grid-template-columns:repeat(5,minmax(0,1fr))}
-.sec h3{font:700 20px/1.2 Rokkitt,Georgia,serif}
 .live.u3{grid-template-columns:repeat(3,minmax(0,1fr))}.live.u3 div{flex-direction:column;align-items:flex-start;padding:6px 10px;gap:0}
 .live div.a{background:var(--a)}.live div.b{background:var(--b)}.live div.c{background:#0f6b4f}
 </style>
@@ -138,13 +137,8 @@ try{const x=JSON.parse(sessionStorage.getItem(KEY)||sessionStorage.getItem('burr
 const solo=()=>st.n===3||st.n===5;
 const units=()=>solo()?st.n:st.n===6?3:2;
 const player=i=>st.names[i]||'Giocatore '+(i+1);
-const members=u=>Array.from({length:st.n},(_,i)=>i).filter(i=>i%units()===u);
-const team=u=>{
-  if(solo())return player(u);
-  if(st.n===2)return player(u);
-  const n=members(u).map(i=>st.names[i]).filter(Boolean);
-  return st.teams[u]||(n.length?n.join(' e '):'Squadra '+(u+1));
-};
+const teams=()=>st.n===4||st.n===6;
+const team=u=>teams()?st.teams[u]||'Squadra '+(u+1):player(u);
 const sideName=(h,s)=>solo()?h.sides[s].map(player).join(' e '):team(s);
 const sidesOf=h=>h.sides||[[0],[1]];
 const nv=x=>parseInt(x,10)||0;
@@ -170,8 +164,8 @@ function draw(){
     return `<div class="team ${L[u]}">${ICONS[u%4]}<div class="who">${esc(team(u))}</div><div class="num big ${pl(v).length>3?'l':''}">${pl(v)}</div>
     <div class="bar"><i style="width:${Math.max(0,Math.min(100,v/st.target*100))}%"></i></div><div class="sub">${left>0?`Mancano ${pl(left)}`:`Oltre ${st.target}`}</div></div>`}).join('');
   const gap=w>=0?T[w]-Math.max(...T.filter((_,u)=>u!==w)):0;
-  $('sayt').textContent=w>=0?`Partita finita: ${!solo()&&st.n>2?'vince la squadra':'vince'} ${team(w)}, con ${pl(gap)} punti di vantaggio.`
-    :Math.max(...T)>=st.target?'Parità oltre il traguardo: si gioca un’altra mano.':`Mano ${st.hands.length+1}. Dà le carte ${player(st.hands.length%st.n)}. Si gioca a ${st.target}.`;
+  $('sayt').textContent=w>=0?`Partita finita: ${'vince'} ${team(w)}, con ${pl(gap)} punti di vantaggio.`
+    :Math.max(...T)>=st.target?'Parità oltre il traguardo: si gioca un’altra mano.':`Mano ${st.hands.length+1}. ${teams()?'':`Dà le carte ${player(st.hands.length%st.n)}. `}Si gioca a ${st.target}.`;
   const r=ids().map(()=>0),cols=`style="grid-template-columns:36px repeat(${N},minmax(0,1fr))"`;
   $('list').innerHTML=st.hands.length?(N>2?`<div class="row hd" ${cols}><span></span>${ids().map(u=>`<small class="c${L[u]}">${esc(solo()&&N>3&&!st.names[u]?'G'+(u+1):team(u))}</small>`).join('')}</div>`:'')
     +st.hands.map((h,i)=>{ids().forEach(u=>r[u]+=pts(h,u));
@@ -274,9 +268,8 @@ $('dh').addEventListener('close',()=>{draft=null;keep()});
 /* Giocatori, nomi e regole */
 const input=(id,label,v,ph)=>`<label class="f">${label}<input type="text" id="${id}" maxlength="18" autocomplete="off" placeholder="${ph}" value="${esc(v)}"></label>`;
 function setBody(){
-  const lock=st.hands.length,p=(i,l)=>input('p'+i,l,st.names[i],'Giocatore '+(i+1));
-  const names=solo()||st.n===2?`<div class="sec">${Array.from({length:st.n},(_,i)=>p(i,'Nome del giocatore '+(i+1))).join('')}</div>`
-    :ids().map(u=>`<div class="sec"><h3 class="c${L[u]}">Squadra ${u+1}</h3>${input('t'+u,'Nome della squadra',st.teams[u],'Squadra '+(u+1))}${members(u).map(i=>p(i,'Giocatore '+(i+1))).join('')}</div>`).join('')+'<div class="sec"><p class="hint">Sedetevi in ordine di numero: così i compagni di squadra non sono vicini.</p></div>';
+  const lock=st.hands.length;
+  const names=`<div class="sec">${teams()?ids().map(u=>input('t'+u,'Nome della squadra '+(u+1),st.teams[u],'Squadra '+(u+1))).join(''):Array.from({length:st.n},(_,i)=>input('p'+i,'Nome del giocatore '+(i+1),st.names[i],'Giocatore '+(i+1))).join('')}</div>`;
   $('sb').innerHTML=`<div class="sec"><div class="lab">Quanti giocatori?</div><div class="seg five">${[2,3,4,5,6].map(v=>`<button class="pick" data-n="${v}" aria-pressed="${st.n===v}" ${lock&&st.n!==v?'disabled':''}>${v}</button>`).join('')}</div>${lock?'<p class="hint">Per cambiare il numero di giocatori inizia una nuova partita.</p>':''}
     ${solo()?`<p class="hint">In ${st.n} ognuno ha il suo punteggio. A ogni mano scegli chi ha giocato da solo${st.n===5?' e le due coppie':''}.</p><label class="chk"><input type="checkbox" id="half" ${st.split?'checked':''}>La coppia divide i punti a metà</label>`:''}</div>${names}
   <div class="sec"><div class="lab">Si vince a</div><div class="seg">${[505,1005,2005].map(v=>`<button class="pick" data-t="${v}" aria-pressed="${st.target===v}">${v}</button>`).join('')}</div><label class="f">Altro traguardo<input type="text" inputmode="numeric" id="tg" maxlength="5" autocomplete="off" value="${st.target}"></label></div>
