@@ -96,10 +96,15 @@ input.pts{font:700 26px Rokkitt,Georgia,serif;text-align:center}
 .seg.five{grid-template-columns:repeat(5,minmax(0,1fr))}
 .live.u3{grid-template-columns:repeat(3,minmax(0,1fr))}.live.u3 div{flex-direction:column;align-items:flex-start;padding:6px 10px;gap:0}
 .live div.a{background:var(--a)}.live div.b{background:var(--b)}.live div.c{background:#0f6b4f}
+.team input.who{width:100%;height:44px;padding:0;background:transparent;color:#fff;border:0;border-bottom:2px dashed #ffffff80;border-radius:0;font-weight:600;font-size:17px;text-overflow:ellipsis}
+.team input.who::placeholder{color:#fff;opacity:1}
+.quick{display:grid;grid-template-columns:56px minmax(0,1fr);gap:8px;margin-top:4px}.quick input.pts{height:60px;font-size:32px;margin:0}
+.sign{font-size:28px}
+summary{min-height:48px;padding-top:12px;font-weight:600;cursor:pointer}
 </style>
 </head>
 <body>
-<div class="wrap"><header><h1>Segnapunti burraco</h1><button class="txt" id="opt">Nomi e regole</button></header></div>
+<div class="wrap"><header><h1>Segnapunti burraco</h1><button class="txt" id="opt">Opzioni</button></header></div>
 <section id="score" aria-label="Punteggio"></section>
 <div id="say" role="status"><div class="wrap" id="sayt"></div></div>
 <main class="wrap"><h2>Mani giocate</h2><div id="list"></div><div id="past" class="past"></div></main>
@@ -112,7 +117,7 @@ input.pts{font:700 26px Rokkitt,Georgia,serif;text-align:center}
  <div class="end"><button class="go" id="hs">Salva mano</button></div>
 </dialog>
 <dialog id="ds" aria-labelledby="st">
- <div class="head"><h2 id="st">Nomi e regole</h2><button class="txt" id="sx">Chiudi</button></div>
+ <div class="head"><h2 id="st">Opzioni</h2><button class="txt" id="sx">Chiudi</button></div>
  <div class="body" id="sb"></div>
  <div class="end"><button class="go" id="ss">Fatto</button></div>
 </dialog>
@@ -129,7 +134,7 @@ const ICONS=['M50 92C20 66 6 50 6 31 6 17 16 8 28 8c10 0 18 6 22 15C54 14 62 8 7
 'M50 6a19 19 0 0 1 14 32 19 19 0 1 1-8 33c1 11 4 18 10 24H34c6-6 9-13 10-24a19 19 0 1 1-8-33A19 19 0 0 1 50 6z'].map(icon);
 const L='abcde';
 const fresh=()=>({set:false,n:4,names:['','','','','',''],teams:['','',''],split:true,target:2005,on:{s:true,r:false,u:false},hands:[],past:[]});
-let st=fresh(),draft=null,open=null,prev=null,timer,started=null;
+let st=fresh(),draft=null,open=null,prev=null,timer;
 try{const x=JSON.parse(sessionStorage.getItem(KEY)||sessionStorage.getItem('burraco-v1'));
   if(x&&x.hands){st={...fresh(),...x};if(x.hands.length)st.set=true}}catch{}
 
@@ -142,7 +147,7 @@ const team=u=>teams()?st.teams[u]||'Squadra '+(u+1):player(u);
 const sideName=(h,s)=>solo()?h.sides[s].map(player).join(' e '):team(s);
 const sidesOf=h=>h.sides||[[0],[1]];
 const nv=x=>parseInt(x,10)||0;
-const side=(h,s)=>TYPES.reduce((a,[k,,v])=>a+v*(h.n[k]?.[s]||0),0)+(h.close===s?100:0)-(h.poz[s]?100:0)+nv(h.down[s])-nv(h.hand[s]);
+const side=(h,s)=>h.tot?nv(h.tot[s]):TYPES.reduce((a,[k,,v])=>a+v*(h.n[k]?.[s]||0),0)+(h.close===s?100:0)-(h.poz[s]?100:0)+nv(h.down[s])-nv(h.hand[s]);
 const pts=(h,u)=>{const S=sidesOf(h),s=S.findIndex(m=>m.includes(u));return s<0?0:side(h,s)*(st.split&&S[s].length>1?.5:1)};
 const ids=()=>Array.from({length:units()},(_,i)=>i);
 const totals=()=>ids().map(u=>st.hands.reduce((a,h)=>a+pts(h,u),0));
@@ -156,21 +161,21 @@ function save(){
 function toast(msg,old){prev=old;$('tmsg').textContent=msg;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,8000)}
 const copy=x=>JSON.parse(JSON.stringify(x));
 
-function draw(){
+function draw(keepScore){
   const T=totals(),w=winner(),N=units();
   $('score').className='u'+N;
-  $('score').innerHTML=T.map((v,u)=>{
+  if(!keepScore)$('score').innerHTML=T.map((v,u)=>{
     const left=st.target-v;
-    return `<div class="team ${L[u]}">${ICONS[u%4]}<div class="who">${esc(team(u))}</div><div class="num big ${pl(v).length>3?'l':''}">${pl(v)}</div>
+    return `<div class="team ${L[u]}">${ICONS[u%4]}<input type="text" class="who" id="nm${u}" data-u="${u}" maxlength="18" autocomplete="off" enterkeyhint="done" aria-label="Nome" placeholder="${teams()?'Squadra ':'Giocatore '}${u+1}" value="${esc((teams()?st.teams:st.names)[u])}"><div class="num big ${pl(v).length>3?'l':''}">${pl(v)}</div>
     <div class="bar"><i style="width:${Math.max(0,Math.min(100,v/st.target*100))}%"></i></div><div class="sub">${left>0?`Mancano ${pl(left)}`:`Oltre ${st.target}`}</div></div>`}).join('');
   const gap=w>=0?T[w]-Math.max(...T.filter((_,u)=>u!==w)):0;
   $('sayt').textContent=w>=0?`Partita finita: ${'vince'} ${team(w)}, con ${pl(gap)} punti di vantaggio.`
-    :Math.max(...T)>=st.target?'Parità oltre il traguardo: si gioca un’altra mano.':`Mano ${st.hands.length+1}. ${teams()?'':`Dà le carte ${player(st.hands.length%st.n)}. `}Si gioca a ${st.target}.`;
+    :Math.max(...T)>=st.target?'Parità oltre il traguardo: si gioca un’altra mano.':`Si vince a ${st.target} punti.`;
   const r=ids().map(()=>0),cols=`style="grid-template-columns:36px repeat(${N},minmax(0,1fr))"`;
   $('list').innerHTML=st.hands.length?(N>2?`<div class="row hd" ${cols}><span></span>${ids().map(u=>`<small class="c${L[u]}">${esc(solo()&&N>3&&!st.names[u]?'G'+(u+1):team(u))}</small>`).join('')}</div>`:'')
     +st.hands.map((h,i)=>{ids().forEach(u=>r[u]+=pts(h,u));
     return `<button class="row ${N>2?'many':''}" ${cols} data-e="${h.id}" aria-label="Modifica mano ${i+1}"><span class="n num">${i+1}</span>${ids().map(u=>`<span><span class="num c${L[u]}">${sg(pts(h,u))}</span><br><small>${N>2?'':'totale '}${pl(r[u])}</small></span>`).join('')}</button>`}).reverse().join('')
-    :`<p class="empty">Ancora nessuna mano. Controlla giocatori e nomi in “Nomi e regole”, poi aggiungi la prima mano.</p>`;
+    :`<p class="empty">Alla fine di ogni mano tocca “Aggiungi mano” e scrivi i punti. Per cambiare un nome, toccalo.</p>`;
   $('past').innerHTML=st.past.length?`<h2>Partite precedenti</h2><ul>${st.past.map(p=>`<li>${p.names.map((n,i)=>`<strong>${esc(n)}</strong> ${pl(p.tot[i])}`).join(', ')}<br><small>${esc(p.date)}</small></li>`).join('')}</ul>`:'';
   $('add').textContent=w>=0?'Nuova partita':'Aggiungi mano';
 }
@@ -178,7 +183,7 @@ function draw(){
 function newGame(){
   const old=copy(st);
   if(st.hands.length)st.past=[{names:ids().map(team),tot:totals(),date:new Date().toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'})},...st.past].slice(0,30);
-  st.hands=[];save();started=old;scrollTo(0,0);openSet();
+  st.hands=[];save();scrollTo(0,0);toast('Nuova partita iniziata',old);
 }
 
 /* Inserimento mano */
@@ -188,12 +193,14 @@ function setSides(s,mate){
   draft.solo=s;draft.mate=st.n===5?(rest.slice(1).includes(mate)?mate:-1):-1;
   draft.sides=st.n===3?[[s],rest]:draft.mate<0?null:[[s],[rest[0],draft.mate],rest.slice(1).filter(i=>i!==draft.mate)];
 }
+const simple=()=>({simple:true,sides:ids().map(u=>[u]),tot:ids().map(()=>''),neg:ids().map(()=>false),close:-1});
+const detail=()=>{const k=st.n===5?3:solo()?2:units();return{simple:false,tot:null,close:-1,poz:Array(k).fill(false),down:blank(k),hand:blank(k),
+  n:Object.fromEntries(TYPES.map(t=>[t[0],Array(k).fill(0)])),sides:solo()?null:ids().map(u=>[u]),solo:-1,mate:-1}};
 function openHand(id){
-  const h=st.hands.find(x=>x.id===id),k=st.n===5?3:solo()?2:units();
-  draft=h?copy(h):{id:null,n:Object.fromEntries(TYPES.map(t=>[t[0],Array(k).fill(0)])),close:-1,poz:Array(k).fill(false),down:blank(k),hand:blank(k),
-    sides:solo()?null:ids().map(u=>[u]),solo:-1,mate:-1};
-  draft.sides??=h?sidesOf(h):null;
+  const h=st.hands.find(x=>x.id===id);
+  draft=!h?{id:null,...simple()}:h.tot?{...copy(h),simple:true,neg:h.tot.map(v=>v<0),tot:h.tot.map(v=>String(Math.abs(v)))}:{...copy(h),simple:false,sides:sidesOf(h)};
   draft.c={};open=null;showHand();$('hb').scrollTop=0;
+  if(!h)$('v0')?.focus();
 }
 function showHand(){
   const i=st.hands.findIndex(x=>x.id===draft.id);
@@ -219,6 +226,12 @@ function counter(){
 }
 function drawHand(){
   const f=document.activeElement?.id;
+  if(draft.simple){
+    $('hb').innerHTML=`<div class="sec">${ids().map(u=>`<label class="f c${L[u]}" for="v${u}">${esc(team(u))}</label><div class="quick"><button class="pick sign" id="g${u}" data-g="${u}" aria-pressed="${draft.neg[u]}" aria-label="Punti negativi, ${esc(team(u))}">−</button><input type="text" class="pts s${L[u]}" id="v${u}" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="0" value="${esc(draft.tot[u])}"></div>`).join('')}<p class="hint">Scrivi i punti fatti in questa mano. Tocca − se sono sotto zero.</p></div>
+    <button class="txt" id="calc">Non so il totale: calcolalo per me</button>${draft.id?'<br><button class="txt del" id="rm">Elimina questa mano</button>':''}`;
+    if(f)$(f)?.focus({preventScroll:true});
+    return live();
+  }
   let h=who();
   if(draft.sides){
     const K=draft.sides;
@@ -228,14 +241,16 @@ function drawHand(){
     +field('down','Carte a terra','si sommano')+field('hand','Carte in mano','si tolgono')
     +`<p class="hint">Conta tutte le carte rimaste in mano, compreso un pozzetto preso ma non giocato. I premi dei burrachi si aggiungono da soli: in “Carte a terra” metti solo il valore delle carte.</p><p class="hint" id="warn" hidden></p>`;
   }else h+=`<p class="hint">Scegli ${st.n===5&&draft.solo>=0?'le coppie':'chi gioca da solo'} per segnare i punti di questa mano.</p>`;
+  if(!draft.id)h+='<button class="txt" id="quick">Scrivo solo il totale</button><br>';
   $('hb').innerHTML=h+(draft.id?`<button class="txt del" id="rm">Elimina questa mano</button>`:'');
   if(f)$(f)?.focus({preventScroll:true});
   live();
 }
 function live(){
   const K=draft.sides;
-  $('live').hidden=!K;$('hs').disabled=!K;
-  if(!K)return;
+  $('live').hidden=!K||draft.simple;$('hs').disabled=!K;
+  if(draft.simple)$('hs').disabled=!draft.tot.some(v=>v!=='');
+  if(!K||draft.simple)return;
   $('live').className='live u'+K.length;
   $('live').innerHTML=K.map((_,t)=>`<div class="${L[t]}"><span>${esc(sideName(draft,t))}</span><b class="num">${pl(side(draft,t))}</b></div>`).join('');
   const w=[],c=draft.close,has=k=>draft.n[k][c]>0;
@@ -245,11 +260,15 @@ function live(){
   $('warn').textContent=w.join(' ');$('warn').hidden=!w.length;
   $('hs').disabled=!(c>=0||draft.poz.some(Boolean)||TYPES.some(([k])=>draft.n[k].some(Boolean))||[...draft.down,...draft.hand].some(nv));
 }
-$('hb').addEventListener('input',e=>{const m=/^(down|hand)(\d)$/.exec(e.target.id);if(!m)return;
+$('hb').addEventListener('input',e=>{const q=/^v(\d)$/.exec(e.target.id);
+  if(q){e.target.value=e.target.value.replace(/\D/g,'');draft.tot[+q[1]]=e.target.value;live();return keep()}
+const m=/^(down|hand)(\d)$/.exec(e.target.id);if(!m)return;
   e.target.value=e.target.value.replace(/\D/g,'');draft[m[1]][+m[2]]=e.target.value;
   if(draft.c[m[0]]){delete draft.c[m[0]];if(open===m[0])drawHand()}live();keep()});
 $('hb').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(d.w)setSides(+d.w,draft.mate);
+  if(d.g){draft.neg[+d.g]=!draft.neg[+d.g]}
+  else if(b.id==='calc'||b.id==='quick'){draft={id:draft.id,c:{},...(b.id==='calc'?detail():simple())};open=null;$('hb').scrollTop=0}
+  else if(d.w)setSides(+d.w,draft.mate);
   else if(d.y)setSides(draft.solo,+d.y);
   else if(d.s){const a=draft.n[d.s[0]],t=+d.s[1];a[t]=Math.max(0,a[t]+(d.s[2]==='+'?1:-1))}
   else if(d.k){draft.close=+d.k;if(draft.close>=0)draft.poz[draft.close]=false}
@@ -259,28 +278,26 @@ $('hb').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)re
     if(c[i]+s<0)return;c[i]+=s;draft[k][t]=String(Math.max(0,nv(draft[k][t])+s*CARDS[i][1]))}
   else if(b.id==='rm'){const old=copy(st);st.hands=st.hands.filter(h=>h.id!==draft.id);$('dh').close();save();toast('Mano eliminata',old);return}
   drawHand();keep()});
-$('hs').onclick=()=>{const h=copy(draft);delete h.c;const i=st.hands.findIndex(x=>x.id===h.id);
+$('hs').onclick=()=>{const h=copy(draft);
+  if(h.simple)h.tot=h.tot.map((v,u)=>(h.neg[u]?-1:1)*nv(v));
+  delete h.c;delete h.simple;delete h.neg;const i=st.hands.findIndex(x=>x.id===h.id);
   if(i<0){h.id=h.id||Date.now().toString(36)+Math.random().toString(36).slice(2,6);st.hands.push(h)}else st.hands[i]=h;
   $('dh').close();$('toast').hidden=true;save();scrollTo(0,0)};
 $('hx').onclick=()=>$('dh').close();
 $('dh').addEventListener('close',()=>{draft=null;keep()});
 
 /* Giocatori, nomi e regole */
-const input=(id,label,v,ph)=>`<label class="f">${label}<input type="text" id="${id}" maxlength="18" autocomplete="off" placeholder="${ph}" value="${esc(v)}"></label>`;
 function setBody(){
-  const lock=st.hands.length;
-  const names=`<div class="sec">${teams()?ids().map(u=>input('t'+u,'Nome della squadra '+(u+1),st.teams[u],'Squadra '+(u+1))).join(''):Array.from({length:st.n},(_,i)=>input('p'+i,'Nome del giocatore '+(i+1),st.names[i],'Giocatore '+(i+1))).join('')}</div>`;
-  $('sb').innerHTML=`<div class="sec"><div class="lab">Quanti giocatori?</div><div class="seg five">${[2,3,4,5,6].map(v=>`<button class="pick" data-n="${v}" aria-pressed="${st.n===v}" ${lock&&st.n!==v?'disabled':''}>${v}</button>`).join('')}</div>${lock?'<p class="hint">Per cambiare il numero di giocatori inizia una nuova partita.</p>':''}
-    ${solo()?`<p class="hint">In ${st.n} ognuno ha il suo punteggio. A ogni mano scegli chi ha giocato da solo${st.n===5?' e le due coppie':''}.</p><label class="chk"><input type="checkbox" id="half" ${st.split?'checked':''}>La coppia divide i punti a metà</label>`:''}</div>${names}
-  <div class="sec"><div class="lab">Si vince a</div><div class="seg">${[505,1005,2005].map(v=>`<button class="pick" data-t="${v}" aria-pressed="${st.target===v}">${v}</button>`).join('')}</div><label class="f">Altro traguardo<input type="text" inputmode="numeric" id="tg" maxlength="5" autocomplete="off" value="${st.target}"></label></div>
-  <div class="sec"><div class="lab">Burrachi da contare</div>${[['s','Semipulito, 150 punti'],['r','Reale, 300 punti'],['u','Super burraco (8 carte uguali), 250 punti']].map(([k,l])=>`<label class="chk"><input type="checkbox" id="x${k}" ${st.on[k]?'checked':''}>${l}</label>`).join('')}<p class="hint">Pulito (200) e sporco (100) ci sono sempre.</p></div>
+  const lock=st.hands.length,adv=$('adv')?.open;
+  $('sb').innerHTML=`<div class="sec"><div class="lab">Quanti giocatori?</div><div class="seg five">${[2,3,4,5,6].map(v=>`<button class="pick" data-n="${v}" aria-pressed="${st.n===v}" ${lock&&st.n!==v?'disabled':''}>${v}</button>`).join('')}</div>${lock?'<p class="hint">Per cambiare il numero di giocatori inizia una nuova partita.</p>':''}</div>
+  <div class="sec"><div class="lab">Si vince a</div><div class="seg">${[505,1005,2005].map(v=>`<button class="pick" data-t="${v}" aria-pressed="${st.target===v}">${v}</button>`).join('')}</div></div>
+  <details id="adv" ${adv?'open':''}><summary>Altre regole</summary><label class="f">Altro traguardo<input type="text" inputmode="numeric" id="tg" maxlength="5" autocomplete="off" value="${st.target}"></label>
+  <p class="hint">Per il calcolo automatico: pulito (200) e sporco (100) ci sono sempre.</p>${[['s','Semipulito, 150 punti'],['r','Reale, 300 punti'],['u','Super burraco (8 carte uguali), 250 punti']].map(([k,l])=>`<label class="chk"><input type="checkbox" id="x${k}" ${st.on[k]?'checked':''}>${l}</label>`).join('')}${solo()?`<label class="chk"><input type="checkbox" id="half" ${st.split?'checked':''}>La coppia divide i punti a metà</label>`:''}</details>
   <button class="txt del" id="ng" ${lock?'':'hidden'}>Chiudi questa partita e iniziane una nuova</button>`;
 }
 function openSet(){setBody();$('ds').showModal();$('sb').scrollTop=0}
 $('sb').addEventListener('input',e=>{const el=e.target;
-  if(/^p\d$/.test(el.id))st.names[+el.id[1]]=el.value.trim();
-  else if(/^t\d$/.test(el.id))st.teams[+el.id[1]]=el.value.trim();
-  else if(el.id==='tg'){el.value=el.value.replace(/\D/g,'');if(nv(el.value)<100)return;st.target=nv(el.value);marks()}
+  if(el.id==='tg'){el.value=el.value.replace(/\D/g,'');if(nv(el.value)<100)return;st.target=nv(el.value);marks()}
   else if(el.id==='half')st.split=el.checked;
   else if(el.id[0]==='x')st.on[el.id[1]]=el.checked;
   save()});
@@ -290,8 +307,10 @@ $('sb').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)re
   else if(b.dataset.t){st.target=+b.dataset.t;$('tg').value=st.target;marks();save()}
   else if(b.id==='ng'){$('ds').close();newGame()}});
 $('sx').onclick=$('ss').onclick=()=>$('ds').close();
-$('ds').addEventListener('close',()=>{if($('ds').open)return;st.set=true;save();if(started&&started.hands.length)toast('Nuova partita iniziata',started);started=null});
 
+$('score').addEventListener('input',e=>{const u=+e.target.dataset.u;(teams()?st.teams:st.names)[u]=e.target.value.trim();
+  try{sessionStorage.setItem(KEY,JSON.stringify(st))}catch{}draw(true)});
+$('score').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
 $('opt').onclick=openSet;
 $('add').onclick=()=>winner()>=0?newGame():openHand();
 $('list').onclick=e=>{const b=e.target.closest('[data-e]');if(b)openHand(b.dataset.e)};
@@ -302,7 +321,6 @@ function keep(){try{draft?sessionStorage.setItem(KEY+'-d',JSON.stringify({draft,
 let d;try{d=JSON.parse(sessionStorage.getItem(KEY+'-d'))}catch{}
 draw();
 if(d?.draft){draft=d.draft;draft.c??={};open=d.open;showHand()}
-else if(!st.set)openSet();
 }
 </script>
 </body>
