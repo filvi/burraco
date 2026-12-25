@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Segnapunti burraco</title>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Rokkitt:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17151b);--ink:light-dark(#1b1820,#f5f2f6);--mute:light-dark(#625c69,#b3abb9);--line:light-dark(#e3dfe6,#38333f);--soft:light-dark(#f4f1f5,#241f2a);
+--a:#bd1230;--b:#173f8c;--at:light-dark(#bd1230,#ff8b9b);--bt:light-dark(#173f8c,#9dbcff);--as:light-dark(#fdebee,#3a1a22);--bs:light-dark(#e9effb,#1a2744);--go:#ffc931}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+h1,h2,h3,p{margin:0}h2{font:700 24px/1.1 Rokkitt,Georgia,serif}
+.wrap{max-width:760px;margin:auto;padding:0 16px}
+.num{font-family:Rokkitt,Georgia,serif;font-weight:700;font-variant-numeric:lining-nums tabular-nums}
+header{display:flex;align-items:center;justify-content:space-between;min-height:56px}
+header h1{font:700 22px/1.1 Rokkitt,Georgia,serif}
+.txt{min-height:44px;padding:0 4px;font-weight:600;text-decoration:underline;text-underline-offset:4px}
+#score{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));color:#fff}
+.team{position:relative;overflow:hidden;padding:20px 16px 18px;min-height:clamp(230px,38vh,320px);display:flex;flex-direction:column}
+.team.a{background:var(--a)}.team.b{background:var(--b)}
+@media(min-width:760px){.team.a{padding-left:calc(50vw - 364px)}.team.b{padding-right:calc(50vw - 364px)}}
+.team svg{position:absolute;width:210px;bottom:-46px;opacity:.17;fill:#fff}
+.team.a svg{left:-50px}.team.b svg{right:-50px}
+.team>*:not(svg){position:relative}
+.who{font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.big{font-size:clamp(60px,20vw,112px);line-height:1;margin:auto 0 4px;letter-spacing:-.02em}
+.big.l{font-size:clamp(48px,15.5vw,104px)}
+.bar{height:8px;background:#ffffff40;border-radius:4px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--go);border-radius:4px}
+.sub{font-size:14px;line-height:1.35;min-height:19px}
+#say{background:var(--go);color:#1b1820;font-weight:600;padding:12px 0}
+main.wrap{padding-top:22px;padding-bottom:120px}
+.row{display:grid;grid-template-columns:44px repeat(2,minmax(0,1fr)) 24px;gap:8px;align-items:center;width:100%;text-align:left;padding:10px 0;border-bottom:1px solid var(--line)}
+.row .num{font-size:25px;line-height:1.1}.row small{font-size:14px;color:var(--mute)}
+.ca{color:var(--at)}.cb{color:var(--bt)}
+.n{width:36px;height:46px;border:1.5px solid var(--line);border-radius:6px;display:grid;place-items:center;font-size:20px}
+.chev{font-size:24px;color:var(--mute)}
+.empty{padding:14px 0 8px;color:var(--mute);max-width:46ch}
+.past{margin-top:34px}.past li{padding:10px 0;border-bottom:1px solid var(--line)}.past ul{list-style:none;margin:8px 0 0;padding:0}
+.foot{position:fixed;inset:auto 0 0;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line)}
+.go{display:block;width:100%;max-width:728px;margin:auto;min-height:54px;border-radius:12px;background:var(--go);color:#1b1820;font-weight:700;font-size:18px}
+.go:disabled{opacity:.45}
+dialog{border:0;padding:0;margin:auto;width:100%;max-width:760px;max-height:none;height:100dvh;background:var(--bg);color:var(--ink)}
+dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:#0009}
+.head{display:flex;justify-content:space-between;align-items:center;padding:6px 16px}
+.live{display:grid;grid-template-columns:1fr 1fr;color:#fff}
+.live div{padding:8px 16px;display:flex;justify-content:space-between;align-items:center;gap:8px;line-height:1.2}
+.live div:first-child{background:var(--a)}.live div:last-child{background:var(--b)}
+.live .num{font-size:32px}.live span{font-size:14px;font-weight:600;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.body{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:4px 16px 24px}
+.end{padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line)}
+.sec{padding:12px 0;border-bottom:1px solid var(--line)}
+.lab{display:flex;justify-content:space-between;font-weight:600;margin-bottom:8px;gap:8px}.lab span{color:var(--mute);font-weight:500;text-align:right}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.step{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;border-radius:10px;height:48px;text-align:center}
+.sa{background:var(--as)}.sb{background:var(--bs)}
+.step button{height:48px;font-size:26px;line-height:1}.step .num{font-size:26px}.step .z{opacity:.4}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pick{min-height:48px;padding:6px 8px;border-radius:10px;border:1.5px solid var(--line);font-weight:600;line-height:1.2;overflow-wrap:anywhere}
+.pick[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pick.a[aria-pressed=true]{background:var(--a);color:#fff;border-color:var(--a)}.pick.b[aria-pressed=true]{background:var(--b);color:#fff;border-color:var(--b)}
+.pick:disabled{opacity:.4}
+.two>.pick{width:100%}
+input[type=text]{width:100%;height:50px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);padding:0 12px;font-size:17px}
+input.pts{font:700 26px Rokkitt,Georgia,serif;text-align:center}
+.cnt{width:100%;min-height:44px;font-weight:600;font-size:15px;text-decoration:underline;text-underline-offset:4px}
+.count{background:var(--soft);border-radius:12px;padding:12px;margin-top:6px}
+.cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:10px}
+.card{width:100%;height:78px;border-radius:7px;background:#fff;color:#1b1820;border:1px solid #cfc8d4;padding:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;box-shadow:0 2px 0 #0002}
+.card b{font:700 20px/1.1 Rokkitt,Georgia,serif}.card small{font-size:13px}
+.minus{height:44px;width:100%;font-weight:600}.minus:disabled{opacity:.35}
+.hint{background:var(--soft);border-radius:10px;padding:10px 12px;margin-top:12px;font-size:15px}
+.f{display:block;margin-top:12px;font-weight:600}.f input{margin-top:4px;font-weight:400}
+.chk{display:flex;gap:12px;align-items:center;min-height:48px}.chk input{width:22px;height:22px;accent-color:var(--a);flex:none}
+.del{color:var(--at)}
+#toast{position:fixed;left:16px;right:16px;bottom:96px;max-width:480px;margin:auto;background:var(--ink);color:var(--bg);border-radius:12px;padding:6px 16px;display:flex;justify-content:space-between;align-items:center;min-height:52px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap"><header><h1>Segnapunti burraco</h1><button class="txt" id="opt">Nomi e regole</button></header></div>
+<section id="score" aria-label="Punteggio"></section>
+<div id="say" role="status"><div class="wrap" id="sayt"></div></div>
+<main class="wrap"><h2>Mani giocate</h2><div id="list"></div><div id="past" class="past"></div></main>
+<div class="foot"><button class="go" id="add">Aggiungi mano</button></div>
+<div id="toast" role="status" hidden><span id="tmsg"></span><button class="txt" id="undo">Annulla</button></div>
+
+<dialog id="dh" aria-labelledby="ht">
+ <div class="head"><h2 id="ht"></h2><button class="txt" id="hx">Chiudi</button></div>
+ <div class="live" id="live"></div><div class="body" id="hb"></div>
+ <div class="end"><button class="go" id="hs">Salva mano</button></div>
+</dialog>
+<dialog id="ds" aria-labelledby="st">
+ <div class="head"><h2 id="st">Nomi e regole</h2><button class="txt" id="sx">Chiudi</button></div>
+ <div class="body" id="sb"></div>
+ <div class="end"><button class="go" id="ss">Fatto</button></div>
+</dialog>
+<script>
+{
+const $=i=>document.getElementById(i),KEY='burraco-v1';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const TYPES=[['p','Burraco pulito',200],['s','Burraco semipulito',150],['d','Burraco sporco',100],['r','Burraco reale',300],['u','Super burraco',250]];
+const CARDS=[['Jolly',30],['2',20],['Asso',15],['8–K',10],['3–7',5]];
+const HEART='<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 92C20 66 6 50 6 31 6 17 16 8 28 8c10 0 18 6 22 15C54 14 62 8 72 8c12 0 22 9 22 23 0 19-14 35-44 61z"/></svg>';
+const SPADE='<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 5c8 16 42 32 42 55 0 13-9 21-20 21-8 0-14-4-18-10 1 11 5 18 12 24H34c7-6 11-13 12-24-4 6-10 10-18 10C17 81 8 73 8 60 8 37 42 21 50 5z"/></svg>';
+const fresh=()=>({ts:0,names:['','','',''],target:2005,on:{s:true,r:false,u:false},hands:[],past:[]});
+let st=fresh(),draft=null,open=null,prev=null,timer;
+try{const x=JSON.parse(sessionStorage.getItem(KEY));if(x&&x.hands)st={...fresh(),...x}}catch{}
+
+// Le coppie: giocatori 0+2 contro 1+3, seduti in ordine 0,1,2,3
+const player=i=>st.names[i]||['Giocatore 1','Avversario 1','Giocatore 2','Avversario 2'][i];
+const team=t=>{const n=[st.names[t],st.names[t+2]].filter(Boolean);return n.length?n.join(' e '):t?'Loro':'Noi'};
+const nv=x=>parseInt(x,10)||0;
+const pts=(h,t)=>TYPES.reduce((s,[k,,v])=>s+v*(h.n[k]?.[t]||0),0)+(h.close===t?100:0)-(h.poz[t]?100:0)+nv(h.down[t])-nv(h.hand[t]);
+const totals=()=>[0,1].map(t=>st.hands.reduce((s,h)=>s+pts(h,t),0));
+const winner=()=>{const[a,b]=totals();return Math.max(a,b)>=st.target&&a!==b?(a>b?0:1):-1};
+const sg=n=>n>0?'+'+n:n<0?'−'+-n:'0',pl=n=>n<0?'−'+-n:''+n;
+
+function save(){
+  st.ts=Math.max(Date.now(),st.ts+1);
+  try{sessionStorage.setItem(KEY,JSON.stringify(st))}catch{}
+  draw();
+}
+function toast(msg,old){prev=old;$('tmsg').textContent=msg;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,8000)}
+const copy=x=>JSON.parse(JSON.stringify(x));
+
+function draw(){
+  const T=totals(),w=winner(),last=st.hands.at(-1);
+  $('score').innerHTML=[0,1].map(t=>{
+    const left=st.target-T[t];
+    return `<div class="team ${'ab'[t]}">${t?SPADE:HEART}<div class="who">${esc(team(t))}</div><div class="num big ${pl(T[t]).length>3?'l':''}">${pl(T[t])}</div>
+    <div class="bar"><i style="width:${Math.max(0,Math.min(100,T[t]/st.target*100))}%"></i></div><div class="sub">${left>0?`Mancano ${left} punti`:`Superati i ${st.target} punti`}</div></div>`}).join('');
+  const d=player(st.hands.length%4);
+  $('sayt').textContent=w>=0?`Partita finita: ${st.names[w]||st.names[w+2]?'vincono '+team(w):w?'vincono loro':'vincete voi'}, con ${Math.abs(T[0]-T[1])} punti di vantaggio.`
+    :Math.max(...T)>=st.target?'Parità oltre il traguardo: si gioca un’altra mano.':`Mano ${st.hands.length+1}. ${st.names.some(Boolean)?'Dà le carte '+d+'.':'Si gioca a '+st.target+' punti.'}`;
+  let r=[0,0];
+  $('list').innerHTML=st.hands.length?st.hands.map((h,i)=>{r=r.map((x,t)=>x+pts(h,t));
+    return `<button class="row" data-e="${h.id}" aria-label="Modifica mano ${i+1}"><span class="n num">${i+1}</span>${[0,1].map(t=>`<span><span class="num c${'ab'[t]}">${sg(pts(h,t))}</span><br><small>totale ${pl(r[t])}${h.close===t?', chiusura':''}</small></span>`).join('')}<span class="chev" aria-hidden="true">›</span></button>`}).reverse().join('')
+    :`<p class="empty">Ancora nessuna mano. Scrivi i nomi dei quattro giocatori in “Nomi e regole”, oppure aggiungi subito la prima mano.</p>`;
+  $('past').innerHTML=st.past.length?`<h2>Partite precedenti</h2><ul>${st.past.map(p=>`<li><strong>${esc(p.names[0])}</strong> ${pl(p.tot[0])}, <strong>${esc(p.names[1])}</strong> ${pl(p.tot[1])}<br><small>${esc(p.date)}</small></li>`).join('')}</ul>`:'';
+  $('add').textContent=w>=0?'Nuova partita':'Aggiungi mano';
+}
+
+function newGame(){
+  const old=copy(st);
+  if(st.hands.length)st.past=[{names:[team(0),team(1)],tot:totals(),date:new Date().toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'})},...st.past].slice(0,30);
+  st.hands=[];save();toast('Nuova partita iniziata',old);scrollTo(0,0);
+}
+
+/* Inserimento mano */
+function openHand(id){
+  const h=st.hands.find(x=>x.id===id);
+  draft=h?copy(h):{id:null,n:Object.fromEntries(TYPES.map(t=>[t[0],[0,0]])),close:-1,poz:[false,false],down:['',''],hand:['','']};
+  draft.c={};open=null;showHand();$('hb').scrollTop=0;
+}
+function showHand(){
+  const i=st.hands.findIndex(x=>x.id===draft.id);
+  $('ht').textContent='Mano '+(i<0?st.hands.length+1:i+1);
+  drawHand();if(!$('dh').open)$('dh').showModal();keep();
+}
+const S=t=>'s'+'ab'[t];
+function field(k,label,note){
+  return `<div class="sec"><div class="lab">${label}<span>${note}</span></div><div class="two">${[0,1].map(t=>`<div><input type="text" class="pts ${S(t)}" id="${k}${t}" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="0" aria-label="${label}, ${esc(team(t))}" value="${esc(draft[k][t])}"><button class="cnt" id="o${k}${t}" data-o="${k}${t}" aria-expanded="${open===k+t}">${open===k+t?'Chiudi conteggio':'Conta le carte'}</button></div>`).join('')}</div>${open?.startsWith(k)?counter():''}</div>`;
+}
+function counter(){
+  const t=+open.at(-1),c=draft.c[open]||[0,0,0,0,0];
+  return `<div class="count"><strong class="c${'ab'[t]}">${esc(team(t))}</strong>: tocca una carta per ognuna che conti.<div class="cards">${CARDS.map(([n,v],i)=>`<div><button class="card" id="c${i}" data-c="${i}" aria-label="Aggiungi ${n}, ${v} punti"><b>${n}</b><small>${v} pt</small><small>${c[i]?'× '+c[i]:'&nbsp;'}</small></button><button class="minus" id="m${i}" data-m="${i}" aria-label="Togli ${n}" ${c[i]?'':'disabled'}>−</button></div>`).join('')}</div></div>`;
+}
+function drawHand(){
+  const f=document.activeElement?.id;
+  $('hb').innerHTML=TYPES.filter(([k])=>k==='p'||k==='d'||st.on[k]||draft.n[k]?.some(Boolean)).map(([k,l,v])=>`<div class="sec"><div class="lab">${l}<span>${v} punti</span></div><div class="two">${[0,1].map(t=>`<div class="step ${S(t)}"><button id="d${k}${t}" data-s="${k}${t}-" aria-label="Togli ${l}, ${esc(team(t))}">−</button><span class="num ${draft.n[k][t]?'':'z'}">${draft.n[k][t]}</span><button id="u${k}${t}" data-s="${k}${t}+" aria-label="Aggiungi ${l}, ${esc(team(t))}">+</button></div>`).join('')}</div></div>`).join('')
+  +`<div class="sec"><div class="lab">Chi ha chiuso<span>+100</span></div><div class="seg">${[[0,esc(team(0)),'a'],[-1,'Nessuno',''],[1,esc(team(1)),'b']].map(([v,l,c])=>`<button class="pick ${c}" id="k${v}" data-k="${v}" aria-pressed="${draft.close===v}">${l}</button>`).join('')}</div></div>
+  <div class="sec"><div class="lab">Pozzetto non preso<span>−100</span></div><div class="two">${[0,1].map(t=>`<button class="pick ${'ab'[t]}" id="z${t}" data-z="${t}" aria-pressed="${draft.poz[t]}" ${draft.close===t?'disabled':''}>${esc(team(t))}</button>`).join('')}</div></div>`
+  +field('down','Carte a terra','si sommano')+field('hand','Carte in mano','si tolgono')
+  +`<p class="hint">Conta le carte in mano di entrambi i compagni, compreso un pozzetto preso ma non giocato. I premi dei burrachi si aggiungono da soli: in “Carte a terra” metti solo il valore delle carte.</p><p class="hint" id="warn" hidden></p>`
+  +(draft.id?`<button class="txt del" id="rm">Elimina questa mano</button>`:'');
+  if(f)$(f)?.focus({preventScroll:true});
+  live();
+}
+function live(){
+  $('live').innerHTML=[0,1].map(t=>`<div><span>${esc(team(t))}</span><b class="num">${pl(pts(draft,t))}</b></div>`).join('');
+  const w=[],c=draft.close;
+  if(c>=0&&!TYPES.some(([k])=>draft.n[k][c]))w.push(`${team(c)}: per chiudere serve almeno un burraco.`);
+  for(const[k,l]of[['down','a terra'],['hand','in mano']])for(const t of[0,1])if(nv(draft[k][t])%5)w.push(`${team(t)}: le carte ${l} valgono sempre un multiplo di 5, ricontrolla ${nv(draft[k][t])}.`);
+  $('warn').textContent=w.join(' ');$('warn').hidden=!w.length;
+  $('hs').disabled=!(c>=0||draft.poz.some(Boolean)||TYPES.some(([k])=>draft.n[k].some(Boolean))||[...draft.down,...draft.hand].some(nv));
+}
+$('hb').addEventListener('input',e=>{const m=/^(down|hand)([01])$/.exec(e.target.id);if(!m)return;
+  e.target.value=e.target.value.replace(/\D/g,'');draft[m[1]][+m[2]]=e.target.value;
+  if(draft.c[m[0]]){delete draft.c[m[0]];if(open===m[0])drawHand()}live();keep()});
+$('hb').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.s){const a=draft.n[d.s[0]],t=+d.s[1];a[t]=Math.max(0,a[t]+(d.s[2]==='+'?1:-1))}
+  else if(d.k){draft.close=+d.k;if(draft.close>=0)draft.poz[draft.close]=false}
+  else if(d.z)draft.poz[+d.z]=!draft.poz[+d.z];
+  else if(d.o)open=open===d.o?null:d.o;
+  else if(d.c||d.m){const i=+(d.c??d.m),s=d.c?1:-1,k=open.slice(0,-1),t=+open.at(-1),c=draft.c[open]??=[0,0,0,0,0];
+    if(c[i]+s<0)return;c[i]+=s;draft[k][t]=String(Math.max(0,nv(draft[k][t])+s*CARDS[i][1]))}
+  else if(b.id==='rm'){const old=copy(st);st.hands=st.hands.filter(h=>h.id!==draft.id);$('dh').close();save();toast('Mano eliminata',old);return}
+  drawHand();keep()});
+$('hs').onclick=()=>{const h=copy(draft);delete h.c;const i=st.hands.findIndex(x=>x.id===h.id);
+  if(i<0){h.id=h.id||Date.now().toString(36)+Math.random().toString(36).slice(2,6);st.hands.push(h)}else st.hands[i]=h;
+  $('dh').close();$('toast').hidden=true;save();scrollTo(0,0)};
+$('hx').onclick=()=>$('dh').close();
+$('dh').addEventListener('close',()=>{draft=null;keep()});
+
+/* Nomi e regole */
+function openSet(){
+  const L=[['Prima coppia, giocatore 1',0],['Prima coppia, giocatore 2',2],['Seconda coppia, giocatore 1',1],['Seconda coppia, giocatore 2',3]];
+  $('sb').innerHTML=`<div class="sec">${L.map(([l,i])=>`<label class="f">${l}<input type="text" id="p${i}" maxlength="14" autocomplete="off" value="${esc(st.names[i])}"></label>`).join('')}<p class="hint">Il primo a dare le carte è il giocatore 1 della prima coppia, poi il turno passa al giocatore 1 della seconda e così via.</p></div>
+  <div class="sec"><div class="lab">Si vince a</div><div class="seg">${[505,1005,2005].map(v=>`<button class="pick" data-t="${v}" aria-pressed="${st.target===v}">${v}</button>`).join('')}</div><label class="f">Altro traguardo<input type="text" inputmode="numeric" id="tg" maxlength="5" autocomplete="off" value="${st.target}"></label></div>
+  <div class="sec"><div class="lab">Burrachi da contare</div>${[['s','Semipulito, 150 punti'],['r','Reale, 300 punti'],['u','Super burraco (8 carte uguali), 250 punti']].map(([k,l])=>`<label class="chk"><input type="checkbox" id="x${k}" ${st.on[k]?'checked':''}>${l}</label>`).join('')}<p class="hint">Pulito (200) e sporco (100) ci sono sempre.</p></div>
+  <button class="txt del" id="ng" ${st.hands.length?'':'hidden'}>Chiudi questa partita e iniziane una nuova</button>`;
+  $('ds').showModal();$('sb').scrollTop=0;
+}
+$('sb').addEventListener('input',e=>{const el=e.target;
+  if(/^p[0-3]$/.test(el.id))st.names[+el.id[1]]=el.value.trim();
+  else if(el.id==='tg'){el.value=el.value.replace(/\D/g,'');if(nv(el.value)<100)return;st.target=nv(el.value);marks()}
+  else if(el.id[0]==='x')st.on[el.id[1]]=el.checked;
+  save()});
+const marks=()=>$('sb').querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',st.target===+b.dataset.t));
+$('sb').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.t){st.target=+b.dataset.t;$('tg').value=st.target;marks();save()}
+  else if(b.id==='ng'){$('ds').close();newGame()}});
+$('sx').onclick=$('ss').onclick=()=>$('ds').close();
+
+$('opt').onclick=openSet;
+$('add').onclick=()=>winner()>=0?newGame():openHand();
+$('list').onclick=e=>{const b=e.target.closest('[data-e]');if(b)openHand(b.dataset.e)};
+$('undo').onclick=()=>{if(prev){const ts=st.ts;st=prev;st.ts=ts;prev=null;save()}$('toast').hidden=true};
+
+// Una mano lasciata a metà si ritrova dopo un ricaricamento
+function keep(){try{draft?sessionStorage.setItem(KEY+'-d',JSON.stringify({draft,open})):sessionStorage.removeItem(KEY+'-d')}catch{}}
+function start(){
+  let d;try{d=JSON.parse(sessionStorage.getItem(KEY+'-d'))}catch{}
+  draw();
+  if(d?.draft&&!draft){draft=d.draft;draft.c??={};open=d.open;showHand()}
+}
+start();
+}
+</script>
+</body>
+</html>
